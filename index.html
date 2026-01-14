@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Master Pro V16</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+    <style>
+        :root {
+            --primary: #2563eb; --secondary: #0891b2; --bg: #f3f4f6; --text: #1f2937;
+            --white: #ffffff; --formula-bg: #fffbeb; --formula-border: #fcd34d;
+            /* Status Colors */
+            --norm-bg: #d1fae5; --norm-txt: #065f46;
+            --high-bg: #fee2e2; --high-txt: #991b1b;
+            --warn-bg: #fef3c7; --warn-txt: #92400e;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 80px; }
+
+        /* Header & Tabs */
+        .app-header { background: linear-gradient(135deg, var(--primary), var(--secondary)); padding: 15px 0 0 0; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .header-title { color: white; text-align: center; margin: 0 0 15px 0; font-size: 1.4rem; font-weight: 700; }
+        .tabs-wrapper { display: flex; overflow-x: auto; gap: 5px; padding: 0 10px; scrollbar-width: none; }
+        .tab-btn { background: rgba(255,255,255,0.2); border: none; color: white; padding: 10px 15px; border-radius: 8px 8px 0 0; cursor: pointer; white-space: nowrap; font-size: 0.9rem; }
+        .tab-btn.active { background: var(--white); color: var(--primary); font-weight: 700; }
+
+        /* Main Card */
+        .container { max-width: 800px; margin: 20px auto; padding: 0 15px; }
+        .card { background: var(--white); border-radius: 12px; padding: 20px; display: none; box-shadow: 0 2px 5px rgba(0,0,0,0.05); animation: fadeIn 0.3s; }
+        .card.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Formula & Info Boxes */
+        .formula-box { background: var(--formula-bg); border: 1px solid var(--formula-border); border-left: 5px solid #f59e0b; padding: 10px; margin-bottom: 15px; border-radius: 6px; font-family: monospace; font-size: 0.9rem; color: #78350f; }
+        .info-box { background: #eef2ff; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 0.9rem; border-left: 4px solid #4f46e5; line-height: 1.5; color: #374151; }
+
+        /* Inputs & Buttons */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; }
+        input, select { width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; box-sizing: border-box; font-size: 1rem; background: #fff; }
+        .btn-calc { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: bold; margin-top: 15px; cursor: pointer; font-size: 1rem; }
+        .btn-reset { width: 100%; padding: 14px; background: #6b7280; color: white; border: none; border-radius: 8px; font-weight: bold; margin-top: 10px; cursor: pointer; font-size: 1rem; }
+        
+        /* Result Section */
+        .res-card { margin-top: 20px; padding: 15px; border-radius: 10px; text-align: center; display: none; }
+        .res-norm { background: var(--norm-bg); color: var(--norm-txt); border: 1px solid #34d399; }
+        .res-high { background: var(--high-bg); color: var(--high-txt); border: 1px solid #f87171; }
+        .res-warn { background: var(--warn-bg); color: var(--warn-txt); border: 1px solid #fbbf24; }
+        .res-val { font-size: 2rem; font-weight: 800; }
+        .norm-range-display { font-size: 0.9rem; margin-top: 5px; opacity: 1; font-weight: 700; color: #333; }
+
+        /* Report Table */
+        .report-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; text-align: left; }
+        .report-table th { background: #f3f4f6; padding: 8px; border-bottom: 2px solid #ddd; }
+        .report-table td { padding: 8px; border-bottom: 1px solid #eee; }
+        .val-high { color: #dc2626; font-weight: bold; }
+        .val-low { color: #d97706; font-weight: bold; }
+        .val-norm { color: #16a34a; font-weight: bold; }
+        
+        /* Pattern Box */
+        .pattern-box { margin-top: 15px; padding: 10px; background: #fffbeb; border: 1px solid #fbbf24; border-radius: 6px; color: #92400e; font-weight: bold; }
+
+        /* Suggestion Box */
+        .sugg-box { background: #fff; border: 1px solid #ddd; padding: 15px; margin-top: 10px; border-radius: 8px; text-align: left; display: none; }
+        .sugg-title { font-weight: bold; color: #000; margin-bottom: 5px; text-decoration: underline; }
+        .sugg-list { padding-left: 20px; margin: 10px 0; }
+        .sugg-list li { margin-bottom: 5px; color: #333; font-size: 0.95rem; }
+        .rec-tests { background: #f0f9ff; padding: 10px; border-radius: 6px; margin-top: 10px; border-left: 4px solid #0ea5e9; }
+        .rec-title { font-weight: bold; color: #0369a1; margin-bottom: 5px; display: block; }
+
+        /* Urine SVG Icons */
+        .micro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .micro-item { border: 1px solid #eee; border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; background: #fff; transition: 0.2s; }
+        .micro-item:hover { transform: translateY(-3px); border-color: var(--primary); }
+        .micro-img svg { width: 60px; height: 60px; margin-bottom: 5px; }
+        .micro-name { font-weight: bold; font-size: 0.9rem; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 12px; width: 90%; max-width: 400px; position: relative; }
+        .close-btn { position: absolute; top: 10px; right: 15px; font-size: 1.5rem; cursor: pointer; color: #666; }
+        
+        /* Small Button for Manual Tab */
+        .btn-small { padding: 8px 15px; background: var(--primary); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.9rem; }
+        
+        /* Gender Selection */
+        .gender-select { display: flex; gap: 10px; margin-bottom: 15px; }
+        .gender-btn { flex: 1; padding: 10px; background: #f3f4f6; border: 2px solid #e5e7eb; border-radius: 8px; text-align: center; cursor: pointer; }
+        .gender-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="header-title">🏥 Lab Master Pro V16</div>
+        <div class="tabs-wrapper">
+            <button class="tab-btn active" onclick="tab('acr')">ACR (Urine)</button>
+            <button class="tab-btn" onclick="tab('bili')">Bilirubin</button>
+            <button class="tab-btn" onclick="tab('protein')">Protein</button>
+            <button class="tab-btn" onclick="tab('lipid')">Lipid</button>
+            <button class="tab-btn" onclick="tab('hba1c')">HbA1c</button>
+            <button class="tab-btn" onclick="tab('bun')">BUN/Urea</button>
+            <button class="tab-btn" onclick="tab('aec')">AEC</button>
+            <button class="tab-btn" onclick="tab('rbc')">RBC Indices</button>
+            <button class="tab-btn" onclick="tab('urine')">🔬 Urine</button>
+            <button class="tab-btn" onclick="tab('manual')">Manual</button>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- ACR Tab (Already Good) -->
+        <div id="acr" class="card active">
+            <h2>Urine Albumin-Creatinine Ratio (ACR)</h2>
+            
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Early kidney damage detection (useful for Diabetes & Hypertension).<br>
+                🧪 Fasting or Random sample can be used.
+            </div>
+
+            <div class="formula-box">
+                Logic based on Creatinine Unit:<br>
+                👉 g/L: Ratio = Alb ÷ Crea<br>
+                👉 mg/dL: Ratio = (Alb ÷ Crea) × 100<br>
+                👉 mg/L: Ratio = (Alb ÷ Crea) × 1000
+            </div>
+
+            <div class="form-grid">
+                <div>
+                    <label>Urine Albumin (mg/L)</label>
+                    <input type="number" id="inp_ua" placeholder="Ex: 20">
+                </div>
+                <div>
+                    <label>Urine Creatinine</label>
+                    <div style="display: flex; gap: 5px;">
+                        <input type="number" id="inp_uc" placeholder="Ex: 100" style="width: 60%;">
+                        <select id="inp_uc_unit" style="width: 40%;">
+                            <option value="mgdl">mg/dL</option>
+                            <option value="gl">g/L</option>
+                            <option value="mgl">mg/L</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn-calc" onclick="calcACR()">Calculate ACR</button>
+            
+            <div id="res_acr_area" class="res-card"></div>
+            
+            <div id="sugg_acr" class="sugg-box"></div>
+        </div>
+
+        <!-- Bilirubin Tab - IMPROVED -->
+        <div id="bili" class="card">
+            <h2>Bilirubin Fraction Calculator</h2>
+            
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Differentiate between types of jaundice.<br>
+                🧪 Helps identify liver disorders, hemolysis, or bile duct obstruction.
+            </div>
+            
+            <div class="formula-box">🧪 Indirect Bilirubin = Total Bilirubin – Direct Bilirubin</div>
+            
+            <div class="form-grid">
+                <div>
+                    <label>Total Bilirubin (mg/dL)</label>
+                    <input type="number" id="inp_tb" placeholder="Ex: 2.5" step="0.1">
+                </div>
+                <div>
+                    <label>Direct Bilirubin (mg/dL)</label>
+                    <input type="number" id="inp_db" placeholder="Ex: 0.8" step="0.1">
+                </div>
+            </div>
+            
+            <button class="btn-calc" onclick="calcBili()">Calculate Bilirubin Fractions</button>
+            
+            <div id="res_bili_area" class="res-card"></div>
+            
+            <div id="sugg_bili" class="sugg-box"></div>
+        </div>
+
+        <!-- Protein Tab - IMPROVED -->
+        <div id="protein" class="card">
+            <h2>Protein Fraction Calculator</h2>
+            
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Assess liver function and nutritional status.<br>
+                🧪 Low A/G ratio may indicate liver disease or malnutrition.
+            </div>
+            
+            <div class="formula-box">🧪 Globulin = Total Protein - Albumin | A/G Ratio = Albumin ÷ Globulin</div>
+            
+            <div class="form-grid">
+                <div>
+                    <label>Total Protein (g/dL)</label>
+                    <input type="number" id="inp_tp" placeholder="Ex: 7.2" step="0.1">
+                </div>
+                <div>
+                    <label>Albumin (g/dL)</label>
+                    <input type="number" id="inp_alb" placeholder="Ex: 4.0" step="0.1">
+                </div>
+            </div>
+            
+            <button class="btn-calc" onclick="calcProt()">Calculate Protein Fractions</button>
+            
+            <div id="res_prot_area" class="res-card"></div>
+            
+            <div id="sugg_prot" class="sugg-box"></div>
+        </div>
+
+        <!-- Lipid Tab - IMPROVED with TC/HDL Ratio -->
+        <div id="lipid" class="card">
+            <h2>Lipid Profile Calculator</h2>
+            
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Assess cardiovascular risk.<br>
+                🧪 LDL calculated using Friedewald formula. TC/HDL ratio added for cardiac risk assessment.
+            </div>
+            
+            <div class="formula-box">
+                🧪 LDL = Total Cholesterol - HDL - (Triglycerides/5)<br>
+                🧪 TC/HDL Ratio = Total Cholesterol ÷ HDL Cholesterol
+            </div>
+            
+            <div class="form-grid">
+                <div>
+                    <label>Total Cholesterol (mg/dL)</label>
+                    <input type="number" id="inp_tc" placeholder="Ex: 180">
+                </div>
+                <div>
+                    <label>HDL Cholesterol (mg/dL)</label>
+                    <input type="number" id="inp_hdl" placeholder="Ex: 45">
+                </div>
+            </div>
+            
+            <div style="margin-top: 10px;">
+                <label>Triglycerides (mg/dL)</label>
+                <input type="number" id="inp_tg" placeholder="Ex: 150">
+            </div>
+            
+            <button class="btn-calc" onclick="calcLipid()">Calculate Lipid Profile</button>
+            
+            <div id="res_lipid_area" class="res-card"></div>
+            
+            <div id="sugg_lipid" class="sugg-box"></div>
+        </div>
+
+        <!-- HbA1c Tab - IMPROVED -->
+        <div id="hba1c" class="card">
+            <h2>HbA1c to Average Sugar</h2>
+            
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Estimate average blood glucose over 2-3 months.<br>
+                🧪 Useful for diabetes management and monitoring.
+            </div>
+            
+            <div class="formula-box">🧪 Formula: eAG (mg/dL) = (28.7 × HbA1c) - 46.7</div>
+            
+            <div style="margin-bottom: 15px;">
+                <label>HbA1c Value (%)</label>
+                <input type="number" id="inp_hba1c" placeholder="Ex: 6.5" step="0.1">
+            </div>
+            
+            <button class="btn-calc" onclick="calcHba1c()">Calculate Average Glucose</button>
+            
+            <div id="res_hba1c_area" class="res-card"></div>
+            
+            <div id="sugg_hba1c" class="sugg-box"></div>
+        </div>
+
+        <!-- BUN Tab - IMPROVED -->
+        <div id="bun" class="card">
+            <h2>BUN & Urea Converter</h2>
+            
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Convert between BUN and Urea values.<br>
+                🧪 Used to assess kidney function and protein metabolism.
+            </div>
+            
+            <div class="formula-box">🧪 Urea = BUN × 2.14 | BUN = Urea ÷ 2.14</div>
+            
+            <div class="form-grid">
+                <div>
+                    <label>BUN (mg/dL)</label>
+                    <input type="number" id="inp_bun" placeholder="Ex: 15" step="0.1">
+                </div>
+                <div>
+                    <label>Urea (mg/dL)</label>
+                    <input type="number" id="inp_urea" placeholder="Ex: 32" step="0.1">
+                </div>
+            </div>
+            
+            <p style="font-size: 0.9rem; color: #666; text-align: center; margin: 10px 0;">
+                Enter either BUN <strong>OR</strong> Urea value to calculate the other
+            </p>
+            
+            <button class="btn-calc" onclick="calcBun()">Calculate Conversion</button>
+            
+            <div id="res_bun_area" class="res-card"></div>
+            
+            <div id="sugg_bun" class="sugg-box"></div>
+        </div>
+
+        <!-- AEC Tab - IMPROVED -->
+        <div id="aec" class="card">
+            <h2>Absolute Eosinophil Count (AEC)</h2>
+            
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Assess allergic conditions and parasitic infections.<br>
+                🧪 Direct counting method using Neubauer chamber.
+            </div>
+            
+            <div class="formula-box">🧪 AEC = Cells in 4 WBC squares (N) × 25 (for 1:10 dilution)</div>
+            
+            <div style="margin-bottom: 15px;">
+                <label>Cells in 4 WBC Squares (N)</label>
+                    <input type="number" id="inp_aec_raw" placeholder="Ex: 16">
+            </div>
+            
+            <button class="btn-calc" onclick="calcAEC()">Calculate AEC</button>
+            
+            <div id="res_aec_area" class="res-card"></div>
+            
+            <div id="sugg_aec" class="sugg-box"></div>
+        </div>
+
+        <!-- RBC Indices Tab - NEW -->
+        <div id="rbc" class="card">
+            <h2>RBC Indices Calculator</h2>
+            
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Calculate red blood cell indices for anemia classification.<br>
+                🧪 Helps differentiate between microcytic, normocytic, and macrocytic anemias.
+            </div>
+            
+            <div class="formula-box">
+                • PCV (%) ≈ Hb × 3 (Approx, only if PCV not given)<br>
+                • MCV (fL) = (PCV × 10) ÷ RBC<br>
+                • MCH (pg) = (Hb × 10) ÷ RBC<br>
+                • MCHC (g/dL) = (Hb × 100) ÷ PCV
+            </div>
+            
+            <div class="gender-select">
+                <div class="gender-btn active" id="gender_male" onclick="setGender('male')">Male</div>
+                <div class="gender-btn" id="gender_female" onclick="setGender('female')">Female</div>
+            </div>
+            
+            <div class="form-grid">
+                <div>
+                    <label>Hemoglobin (Hb) *</label>
+                    <input type="number" id="inp_hb" placeholder="Ex: 14.5" step="0.1" min="0">
+                </div>
+                <div>
+                    <label>RBC Count *</label>
+                    <input type="number" id="inp_rbc" placeholder="Ex: 4.8" step="0.01" min="0">
+                </div>
+            </div>
+            
+            <div style="margin-top: 15px;">
+                <label>PCV / Hematocrit (%) <span style="color:#666; font-weight:normal;">(Optional - Leave blank for estimation)</span></label>
+                <input type="number" id="inp_pcv" placeholder="Ex: 42" step="0.1" min="0">
+            </div>
+            
+            <div style="margin-top: 20px; font-size: 0.85rem; color: #666; padding: 10px; background: #f9fafb; border-radius: 6px;">
+                <strong>Note:</strong> PCV = Hb × 3 is an approximation. Analyzer/centrifuge method is more accurate.
+            </div>
+            
+            <button class="btn-calc" onclick="calcRBCIndices()">Calculate RBC Indices</button>
+            <button class="btn-reset" onclick="resetRBCIndices()">Reset</button>
+            
+            <div id="res_rbc_area" class="res-card"></div>
+            
+            <div id="sugg_rbc" class="sugg-box"></div>
+        </div>
+
+        <!-- Urine Tab (Already Good) -->
+        <div id="urine" class="card">
+            <h2>Urine Sediment Microscopy</h2>
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Identify abnormal elements in urine sediment.<br>
+                🔬 Click on any element for detailed information.
+            </div>
+            <div class="micro-grid">
+                <div class="micro-item" onclick="showMicro('RBC', 'rbc', 'Red Blood Cells', '0–2/HPF', 'Hematuria', 'Doctor consultation.')"><div class="micro-img"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#ef4444" stroke="#991b1b" stroke-width="3"/><circle cx="50" cy="50" r="15" fill="#fecaca" opacity="0.6"/></svg></div><div class="micro-name">RBC</div></div>
+                <div class="micro-item" onclick="showMicro('Pus Cells', 'pus', 'White Blood Cells', '0–5/HPF', 'UTI', 'Culture test.')"><div class="micro-img"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/><circle cx="35" cy="40" r="8" fill="#9ca3af"/><circle cx="60" cy="45" r="10" fill="#9ca3af"/><circle cx="45" cy="65" r="9" fill="#9ca3af"/></svg></div><div class="micro-name">Pus Cells</div></div>
+                <div class="micro-item" onclick="showMicro('Ca. Oxalate', 'ca', 'Envelope-shaped Crystals', 'Rare', 'Kidney Stones', 'Hydration.')"><div class="micro-img"><svg viewBox="0 0 100 100"><rect x="20" y="20" width="60" height="60" fill="none" stroke="#374151" stroke-width="3"/><line x1="20" y1="20" x2="80" y2="80" stroke="#374151" stroke-width="2"/><line x1="80" y1="20" x2="20" y2="80" stroke="#374151" stroke-width="2"/></svg></div><div class="micro-name">Ca. Oxalate</div></div>
+                <div class="micro-item" onclick="showMicro('Granular Cast', 'cast', 'Cylindrical Structures', 'Absent', 'Renal Disease', 'Nephrology.')"><div class="micro-img"><svg viewBox="0 0 100 100"><rect x="30" y="10" width="40" height="80" rx="10" fill="#fcd34d" stroke="#d97706" stroke-width="2" opacity="0.6"/><circle cx="40" cy="30" r="2" fill="#92400e"/><circle cx="55" cy="60" r="3" fill="#92400e"/></svg></div><div class="micro-name">Granular Cast</div></div>
+                <div class="micro-item" onclick="showMicro('Epithelial Cells', 'epi', 'Squamous/Renal Cells', 'Few', 'Contamination', 'Mid-stream sample.')"><div class="micro-img"><svg viewBox="0 0 100 100"><path d="M20,20 Q50,5 80,20 Q95,50 80,80 Q50,95 20,80 Q5,50 20,20" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/><circle cx="50" cy="50" r="5" fill="#a855f7"/></svg></div><div class="micro-name">Epithelial</div></div>
+                <div class="micro-item" onclick="showMicro('Bacteria', 'bac', 'Rod/Cocci Shapes', 'Absent', 'Active UTI', 'Bacteria + Pus = UTI.')"><div class="micro-img"><svg viewBox="0 0 100 100"><ellipse cx="30" cy="30" rx="15" ry="6" fill="#10b981" transform="rotate(45 30 30)"/><ellipse cx="70" cy="70" rx="15" ry="6" fill="#10b981" transform="rotate(45 70 70)"/><circle cx="50" cy="50" r="4" fill="#10b981"/><circle cx="60" cy="40" r="4" fill="#10b981"/></svg></div><div class="micro-name">Bacteria</div></div>
+            </div>
+        </div>
+
+        <!-- Manual Tab - IMPROVED -->
+        <div id="manual" class="card">
+            <h2>Manual Counts (Neubauer Chamber)</h2>
+            
+            <div class="info-box">
+                ℹ️ <strong>Purpose:</strong> Calculate TLC and Platelet counts manually.<br>
+                🧪 Based on standard Neubauer chamber calculations.
+            </div>
+            
+            <div class="formula-box">🧪 TLC = Count in 4 squares × 50 | Platelets = Count in center square × 1000</div>
+            
+            <div style="margin-bottom: 25px;">
+                <label style="display: block; margin-bottom: 10px; font-weight: bold;">TLC (Total Leukocyte Count)</label>
+                <div style="display:flex; gap:10px; margin-bottom:15px;">
+                    <input type="number" id="inp_tlc_raw" placeholder="Cells in 4 squares" style="flex: 1;">
+                    <button class="btn-small" onclick="calcTLC()">Calculate TLC</button>
+                </div>
+                <div id="res_tlc_area" class="res-card"></div>
+                <div id="sugg_tlc" class="sugg-box"></div>
+            </div>
+            
+            <div>
+                <label style="display: block; margin-bottom: 10px; font-weight: bold;">Platelet Count</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="number" id="inp_plt_raw" placeholder="Cells in center square" style="flex: 1;">
+                    <button class="btn-small" onclick="calcPLT()">Calculate Platelets</button>
+                </div>
+                <div id="res_plt_area" class="res-card"></div>
+                <div id="sugg_plt" class="sugg-box"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="document.getElementById('modal').style.display='none'">&times;</span>
+            <div id="mImg" style="text-align:center; margin-bottom:10px;"></div>
+            <h2 id="mTitle" style="color:var(--primary); text-align:center; margin-bottom:5px;"></h2>
+            <p style="text-align:center; color:#555; margin-top:0; font-style:italic;" id="mDesc"></p>
+            <p><span style="background:#ecfdf5; color:#065f46; padding:5px 10px; border-radius:4px; font-weight:bold;">✅ Normal: <span id="mNorm"></span></span></p>
+            <p><strong>⚠️ Interpretation (High):</strong> <span id="mDis" style="color:#991b1b; font-weight:600;"></span></p>
+            <p style="background:#fef3c7; padding:10px; border-radius:5px; border-left:4px solid #f59e0b;"><strong>💡 Suggestion:</strong> <span id="mSugg"></span></p>
+        </div>
+    </div>
+
+    <script>
+        // --- Core Functions ---
+        let currentGender = 'male';
+        
+        function tab(id) {
+            document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function setGender(gender) {
+            currentGender = gender;
+            document.getElementById('gender_male').classList.remove('active');
+            document.getElementById('gender_female').classList.remove('active');
+            document.getElementById(`gender_${gender}`).classList.add('active');
+        }
+        
+        function speak(text) { 
+            if('speechSynthesis' in window) { 
+                window.speechSynthesis.cancel(); 
+                let msg = new SpeechSynthesisUtterance(text); 
+                msg.lang = "hi-IN"; 
+                window.speechSynthesis.speak(msg); 
+            } 
+        }
+
+        // --- Generic Display Function ---
+        function showRes(areaId, suggId, title, val, unit, range, type, tips, recTests = []) {
+            const area = document.getElementById(areaId); 
+            const suggBox = document.getElementById(suggId);
+            
+            // Set result card class based on type
+            area.className = 'res-card ' + (type === 'high' ? 'res-high' : type === 'warn' ? 'res-warn' : 'res-norm');
+            
+            // Build result HTML
+            area.innerHTML = `
+                <div style="font-size:0.9rem; font-weight:bold;">${title}</div>
+                <div class="res-val">${val}</div>
+                <div>${unit}</div>
+                <div class="norm-range-display">✅ Normal Range: ${range}</div>
+                <div style="margin-top:5px; font-weight:bold; font-size:1.1rem;">
+                    ${type === 'high' ? '🔴 HIGH' : type === 'warn' ? '🟡 BORDERLINE' : '🟢 NORMAL'}
+                </div>
+            `;
+            area.style.display = 'block';
+            
+            // Build suggestion box if abnormal
+            if(type !== 'norm') { 
+                let html = `<div class="sugg-title">💡 Clinical Advice:</div><ul class="sugg-list">${tips.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+                
+                if(recTests.length > 0) {
+                    html += `
+                    <div class="rec-tests">
+                        <span class="rec-title">🩺 Recommended Follow-up Tests:</span>
+                        <div style="font-size:0.85rem; color:#444;">${recTests.join(", ")}</div>
+                    </div>`;
+                }
+                
+                suggBox.innerHTML = html;
+                suggBox.style.display = 'block';
+                speak(`${title} ${val} ${unit} है। यह असामान्य है।`);
+            } else { 
+                suggBox.style.display = 'none';
+                speak(`${title} ${val} ${unit} है। यह सामान्य है।`);
+            }
+        }
+
+        // --- 🔴 UPDATED: ACR Calculator (V16) ---
+        function calcACR() {
+            // Get Values
+            let alb = parseFloat(document.getElementById('inp_ua').value);
+            let crea = parseFloat(document.getElementById('inp_uc').value);
+            let unit = document.getElementById('inp_uc_unit').value;
+
+            // Validation
+            if (isNaN(alb) || isNaN(crea)) { alert("Please enter Albumin and Creatinine."); return; }
+            if (alb < 0 || crea <= 0) { alert("Invalid values (Creatinine cannot be 0)."); return; }
+
+            // Calculation Logic
+            let acr = 0;
+            if (unit === 'gl') {
+                acr = alb / crea; // mg/L / g/L = mg/g
+            } else if (unit === 'mgdl') {
+                acr = (alb / crea) * 100; // Formula for mg/dL
+            } else if (unit === 'mgl') {
+                acr = (alb / crea) * 1000; // Formula for mg/L (mg/mg to mg/g)
+            }
+            acr = acr.toFixed(1);
+
+            // Interpretation
+            let cat, status, interp, advice = [], recTests = [];
+            
+            if (acr < 30) {
+                cat = "Normal"; status = "norm";
+                interp = "No evidence of kidney damage.";
+                advice = ["Continue routine checkups."];
+            } else if (acr >= 30 && acr <= 300) {
+                cat = "Microalbuminuria"; status = "warn";
+                interp = "Early kidney damage (Diabetes/BP related).";
+                advice.push("Blood sugar strict control karein.");
+                advice.push("Blood pressure control karein.");
+                advice.push("Lifestyle modification - diet and exercise.");
+                advice.push("Repeat test after 3 months.");
+                recTests = ["Serum Creatinine", "eGFR", "Urine R/M", "HbA1c", "Blood Pressure"];
+            } else {
+                cat = "Macroalbuminuria"; status = "high";
+                interp = "Significant kidney disease / CKD risk.";
+                advice.push("Salt intake kam karein.");
+                advice.push("Adequate hydration rakhein.");
+                advice.push("Nephrologist consultation recommended.");
+                recTests = ["Serum Creatinine", "eGFR", "BUN", "Urine R/M", "Renal Ultrasound", "Nephrology Referral"];
+            }
+
+            // Display Result
+            showRes('res_acr_area', 'sugg_acr', 'Albumin-Creatinine Ratio', acr, 'mg/g', '<30 mg/g', status, advice, recTests);
+        }
+
+        // --- 🔴 IMPROVED: Bilirubin Calculator ---
+        function calcBili() {
+            let tb = parseFloat(document.getElementById('inp_tb').value);
+            let db = parseFloat(document.getElementById('inp_db').value);
+            
+            // Validation
+            if (isNaN(tb) || isNaN(db)) { alert("Please enter both Total and Direct Bilirubin values."); return; }
+            if (tb < 0 || db < 0) { alert("Values cannot be negative."); return; }
+            if (db > tb) { alert("Direct Bilirubin cannot be greater than Total Bilirubin."); return; }
+            
+            let ib = (tb - db).toFixed(2);
+            let advice = [], recTests = [];
+            let status = 'norm';
+            let pattern = "Normal Pattern";
+            
+            // Check for abnormalities
+            const isHighTotal = tb > 1.2;
+            const isHighDirect = db > 0.3;
+            const isHighIndirect = ib > 0.9;
+            
+            if (isHighTotal || isHighDirect || isHighIndirect) {
+                status = 'high';
+                
+                // Determine pattern
+                if (isHighIndirect && !isHighDirect) {
+                    pattern = "Pre-Hepatic (Hemolytic) Jaundice";
+                    advice.push("Check for hemolytic anemia.");
+                    advice.push("Evaluate for G6PD deficiency.");
+                    advice.push("Monitor reticulocyte count.");
+                    recTests = ["Reticulocyte Count", "Peripheral Smear", "LDH", "Haptoglobin", "Coombs Test"];
+                } else if (isHighDirect && !isHighIndirect) {
+                    pattern = "Obstructive (Post-Hepatic) Jaundice";
+                    advice.push("Evaluate for gallstones or bile duct obstruction.");
+                    advice.push("Abdominal ultrasound recommended.");
+                    advice.push("Monitor liver enzymes.");
+                    recTests = ["ALP", "GGT", "Abdominal Ultrasound", "ERCP if indicated"];
+                } else if (isHighDirect && isHighIndirect) {
+                    pattern = "Hepatic (Mixed) Jaundice";
+                    advice.push("Evaluate for hepatitis or liver disease.");
+                    advice.push("Avoid alcohol and hepatotoxic drugs.");
+                    advice.push("Liver function tests needed.");
+                    recTests = ["AST", "ALT", "ALP", "PT/INR", "Viral Hepatitis Markers"];
+                }
+                
+                advice.push("Doctor consultation recommended.");
+            } else {
+                pattern = "Normal Bilirubin Pattern";
+                advice.push("No further action needed.");
+            }
+            
+            // Display comprehensive report
+            const resArea = document.getElementById('res_bili_area');
+            const suggBox = document.getElementById('sugg_bili');
+            
+            resArea.className = 'res-card ' + (status === 'high' ? 'res-high' : 'res-norm');
+            resArea.innerHTML = `
+                <div style="font-size:0.9rem; font-weight:bold;">Bilirubin Fractions Report</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; text-align: left;">
+                    <div><strong>Total:</strong> ${tb} mg/dL</div>
+                    <div>Norm: 0.2-1.2</div>
+                    <div><strong>Direct:</strong> ${db} mg/dL</div>
+                    <div>Norm: 0.0-0.3</div>
+                    <div><strong>Indirect:</strong> ${ib} mg/dL</div>
+                    <div>Norm: 0.2-0.9</div>
+                </div>
+                <div class="pattern-box" style="margin-top: 15px;">🔍 Pattern: ${pattern}</div>
+            `;
+            resArea.style.display = 'block';
+            
+            // Show suggestions if abnormal
+            if (status === 'high') {
+                let html = `<div class="sugg-title">💡 Clinical Advice:</div><ul class="sugg-list">${advice.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+                
+                if(recTests.length > 0) {
+                    html += `
+                    <div class="rec-tests">
+                        <span class="rec-title">🩺 Recommended Follow-up Tests:</span>
+                        <div style="font-size:0.85rem; color:#444;">${recTests.join(", ")}</div>
+                    </div>`;
+                }
+                
+                suggBox.innerHTML = html;
+                suggBox.style.display = 'block';
+                speak(`Bilirubin abnormal hai. Pattern: ${pattern}.`);
+            } else {
+                suggBox.style.display = 'none';
+                speak("Bilirubin normal hai.");
+            }
+        }
+
+        // --- 🔴 IMPROVED: Protein Calculator ---
+        function calcProt() {
+            let tp = parseFloat(document.getElementById('inp_tp').value);
+            let alb = parseFloat(document.getElementById('inp_alb').value);
+            
+            // Validation
+            if (isNaN(tp) || isNaN(alb)) { alert("Please enter both Total Protein and Albumin values."); return; }
+            if (tp < 0 || alb < 0) { alert("Values cannot be negative."); return; }
+            if (alb > tp) { alert("Albumin cannot be greater than Total Protein."); return; }
+            
+            let glob = (tp - alb).toFixed(2);
+            let ratio = alb > 0 && glob > 0 ? (alb / glob).toFixed(2) : "0.00";
+            
+            let advice = [], recTests = [];
+            let status = 'norm';
+            
+            // Check for abnormalities
+            const isLowTP = tp < 6.0;
+            const isHighTP = tp > 8.0;
+            const isLowAlb = alb < 3.5;
+            const isHighGlob = glob > 3.5;
+            const isLowRatio = ratio < 1.0;
+            const isHighRatio = ratio > 2.2;
+            
+            if (isLowTP || isHighTP || isLowAlb || isHighGlob || isLowRatio || isHighRatio) {
+                status = 'warn';
+                
+                if (isLowTP || isLowAlb) {
+                    advice.push("Evaluate for malnutrition or liver disease.");
+                    advice.push("Consider nutritional assessment.");
+                    recTests = ["Liver Function Tests", "Nutritional Markers"];
+                }
+                
+                if (isHighGlob) {
+                    advice.push("Check for chronic inflammation or infection.");
+                    advice.push("Consider autoimmune disorders.");
+                    recTests = [...recTests, "ESR", "CRP", "Autoimmune Panel"];
+                }
+                
+                if (isLowRatio) {
+                    advice.push("Low A/G ratio suggests chronic liver disease or autoimmune conditions.");
+                }
+                
+                if (isHighRatio) {
+                    advice.push("High A/G ratio may indicate dehydration.");
+                    advice.push("Ensure adequate hydration.");
+                }
+                
+                advice.push("Clinical correlation needed.");
+            } else {
+                advice.push("Normal protein profile. No further action needed.");
+            }
+            
+            // Display result
+            showRes('res_prot_area', 'sugg_prot', 'A/G Ratio', ratio, 'ratio', '1.0-2.2', status, advice, recTests);
+            
+            // Also show detailed table
+            const resArea = document.getElementById('res_prot_area');
+            resArea.innerHTML += `
+                <div style="margin-top: 15px; text-align: left; font-size: 0.9rem;">
+                    <table class="report-table">
+                        <tr><th>Parameter</th><th>Value</th><th>Normal Range</th><th>Status</th></tr>
+                        <tr><td>Total Protein</td><td>${tp} g/dL</td><td>6.0-8.0</td><td class="${isLowTP || isHighTP ? 'val-high' : 'val-norm'}">${isLowTP ? 'Low' : isHighTP ? 'High' : 'Normal'}</td></tr>
+                        <tr><td>Albumin</td><td>${alb} g/dL</td><td>3.5-5.0</td><td class="${isLowAlb ? 'val-high' : 'val-norm'}">${isLowAlb ? 'Low' : 'Normal'}</td></tr>
+                        <tr><td>Globulin</td><td>${glob} g/dL</td><td>2.0-3.5</td><td class="${isHighGlob ? 'val-high' : 'val-norm'}">${isHighGlob ? 'High' : 'Normal'}</td></tr>
+                        <tr><td>A/G Ratio</td><td>${ratio}</td><td>1.0-2.2</td><td class="${isLowRatio || isHighRatio ? 'val-high' : 'val-norm'}">${isLowRatio ? 'Low' : isHighRatio ? 'High' : 'Normal'}</td></tr>
+                    </table>
+                </div>
+            `;
+        }
+
+        // --- 🔴 IMPROVED: Lipid Calculator with TC/HDL Ratio ---
+        function calcLipid() {
+            let tc = parseFloat(document.getElementById('inp_tc').value);
+            let hdl = parseFloat(document.getElementById('inp_hdl').value);
+            let tg = parseFloat(document.getElementById('inp_tg').value);
+            
+            // Validation
+            if (isNaN(tc) || isNaN(hdl) || isNaN(tg)) { 
+                alert("Please enter all three values: Total Cholesterol, HDL, and Triglycerides."); 
+                return; 
+            }
+            if (tc < 0 || hdl < 0 || tg < 0) { alert("Values cannot be negative."); return; }
+            
+            // Calculate LDL using Friedewald formula
+            let ldl = (tc - hdl - (tg/5)).toFixed(1);
+            let vldl = (tg/5).toFixed(1);
+            
+            // Calculate TC/HDL Ratio
+            let tcHdlRatio = (tc / hdl).toFixed(2);
+            
+            // Ensure LDL is not negative
+            if (ldl < 0) ldl = "0.0";
+            
+            let advice = [], recTests = [];
+            let status = 'norm';
+            let riskCategory = "Low Risk";
+            
+            // Check abnormalities
+            const isHighTC = tc > 200;
+            const isLowHDL = hdl < 40;
+            const isHighLDL = parseFloat(ldl) > 100;
+            const isHighTG = tg > 150;
+            
+            // TC/HDL Ratio Interpretation
+            let tcHdlStatus = 'norm';
+            let tcHdlRisk = "Low Cardiac Risk";
+            if (tcHdlRatio < 3.5) {
+                tcHdlRisk = "Low Cardiac Risk";
+                tcHdlStatus = 'norm';
+            } else if (tcHdlRatio >= 3.5 && tcHdlRatio <= 5.0) {
+                tcHdlRisk = "Moderate Risk";
+                tcHdlStatus = 'warn';
+            } else {
+                tcHdlRisk = "High Cardiac Risk";
+                tcHdlStatus = 'high';
+            }
+            
+            if (isHighTC || isLowHDL || isHighLDL || isHighTG || tcHdlStatus !== 'norm') {
+                status = 'high';
+                
+                // Determine risk category
+                let riskFactors = 0;
+                if (isHighTC) riskFactors++;
+                if (isLowHDL) riskFactors++;
+                if (isHighLDL) riskFactors++;
+                if (isHighTG) riskFactors++;
+                
+                if (riskFactors >= 3) {
+                    riskCategory = "High Risk";
+                    advice.push("High cardiovascular risk. Urgent lifestyle modification needed.");
+                    advice.push("Consider lipid-lowering medication.");
+                    recTests = ["Lipid Profile Repeat in 3 months", "Cardiac Risk Markers"];
+                } else if (riskFactors >= 2) {
+                    riskCategory = "Moderate Risk";
+                    advice.push("Moderate cardiovascular risk. Lifestyle changes recommended.");
+                } else {
+                    riskCategory = "Mild Risk";
+                    advice.push("Mild lipid abnormality. Dietary modifications suggested.");
+                }
+                
+                // Add TC/HDL ratio specific advice
+                if (tcHdlStatus === 'warn' || tcHdlStatus === 'high') {
+                    advice.push(`TC/HDL Ratio ${tcHdlRatio} indicates ${tcHdlRisk.toLowerCase()}.`);
+                    advice.push("Regular exercise and healthy diet are recommended.");
+                    advice.push("Avoid smoking and maintain healthy weight.");
+                }
+                
+                // Specific advice
+                if (isLowHDL) {
+                    advice.push("Increase physical activity to raise HDL.");
+                    advice.push("Consider omega-3 supplements.");
+                }
+                
+                if (isHighLDL) {
+                    advice.push("Reduce saturated and trans fats.");
+                    advice.push("Increase fiber intake.");
+                }
+                
+                if (isHighTG) {
+                    advice.push("Reduce sugar and refined carbohydrate intake.");
+                    advice.push("Limit alcohol consumption.");
+                }
+                
+                advice.push("Consult physician for management.");
+            } else {
+                advice.push("Normal lipid profile. Maintain healthy lifestyle.");
+                riskCategory = "Low Risk";
+            }
+            
+            // Display comprehensive report
+            const resArea = document.getElementById('res_lipid_area');
+            const suggBox = document.getElementById('sugg_lipid');
+            
+            resArea.className = 'res-card ' + (status === 'high' ? 'res-high' : 'res-norm');
+            resArea.innerHTML = `
+                <div style="font-size:0.9rem; font-weight:bold;">Lipid Profile Report</div>
+                <div style="margin: 15px 0; padding: 10px; background: #f8fafc; border-radius: 8px;">
+                    <div style="font-weight: bold; color: ${status === 'high' ? '#dc2626' : '#16a34a'}; margin-bottom: 10px;">
+                        Risk Category: ${riskCategory}
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; font-size: 0.9rem;">
+                        <div><strong>TC:</strong> ${tc} mg/dL</div>
+                        <div>Norm: <200</div>
+                        <div><strong>HDL:</strong> ${hdl} mg/dL</div>
+                        <div>Norm: >40</div>
+                        <div><strong>LDL:</strong> ${ldl} mg/dL</div>
+                        <div>Norm: <100</div>
+                        <div><strong>TG:</strong> ${tg} mg/dL</div>
+                        <div>Norm: <150</div>
+                        <div><strong>VLDL:</strong> ${vldl} mg/dL</div>
+                        <div>Norm: 5-30</div>
+                    </div>
+                    <div style="margin-top: 15px; padding: 10px; background: ${tcHdlStatus === 'norm' ? '#d1fae5' : tcHdlStatus === 'warn' ? '#fef3c7' : '#fee2e2'}; border-radius: 6px; border-left: 4px solid ${tcHdlStatus === 'norm' ? '#10b981' : tcHdlStatus === 'warn' ? '#f59e0b' : '#ef4444'};">
+                        <div style="font-weight: bold; color: ${tcHdlStatus === 'norm' ? '#065f46' : tcHdlStatus === 'warn' ? '#92400e' : '#991b1b'};">TC/HDL Ratio: ${tcHdlRatio}</div>
+                        <div style="font-size: 0.85rem; margin-top: 5px;">
+                            <strong>Interpretation:</strong> ${tcHdlRisk}<br>
+                            <strong>Cardiac Risk:</strong> ${tcHdlRatio < 3.5 ? "Low" : tcHdlRatio <= 5.0 ? "Moderate" : "High"}
+                        </div>
+                    </div>
+                </div>
+            `;
+            resArea.style.display = 'block';
+            
+            // Show suggestions if abnormal
+            if (status === 'high') {
+                let html = `<div class="sugg-title">💡 Clinical Advice:</div><ul class="sugg-list">${advice.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+                
+                if(recTests.length > 0) {
+                    html += `
+                    <div class="rec-tests">
+                        <span class="rec-title">🩺 Recommended Follow-up:</span>
+                        <div style="font-size:0.85rem; color:#444;">${recTests.join(", ")}</div>
+                    </div>`;
+                }
+                
+                suggBox.innerHTML = html;
+                suggBox.style.display = 'block';
+                speak(`Lipid profile abnormal hai. Risk: ${riskCategory}. TC/HDL ratio: ${tcHdlRatio}.`);
+            } else {
+                suggBox.style.display = 'none';
+                speak("Lipid profile normal hai.");
+            }
+        }
+
+        // --- 🔴 IMPROVED: HbA1c Calculator ---
+        function calcHba1c() {
+            let h = parseFloat(document.getElementById('inp_hba1c').value);
+            
+            // Validation
+            if (isNaN(h)) { alert("Please enter HbA1c value."); return; }
+            if (h < 0 || h > 20) { alert("HbA1c value should be between 0 and 20%."); return; }
+            
+            let eag = Math.round((28.7 * h) - 46.7);
+            
+            let category, status, advice = [], recTests = [];
+            
+            if (h < 5.7) {
+                category = "Normal"; status = "norm";
+                advice.push("Normal glucose metabolism.");
+                advice.push("Maintain healthy lifestyle.");
+            } else if (h >= 5.7 && h < 6.5) {
+                category = "Prediabetes"; status = "warn";
+                advice.push("High risk for diabetes.");
+                advice.push("Lifestyle modification needed.");
+                advice.push("Weight reduction if overweight.");
+                advice.push("Increase physical activity.");
+                recTests = ["Fasting Blood Glucose", "OGTT", "Repeat HbA1c in 6 months"];
+            } else {
+                category = "Diabetes"; status = "high";
+                advice.push("Diabetes mellitus confirmed.");
+                advice.push("Strict blood sugar control needed.");
+                advice.push("Regular monitoring of blood glucose.");
+                advice.push("Consult endocrinologist/diabetologist.");
+                recTests = ["Fasting Blood Glucose", "Postprandial Glucose", "Kidney Function Tests", "Lipid Profile", "Eye Examination"];
+            }
+            
+            // Display result
+            showRes('res_hba1c_area', 'sugg_hba1c', 'Estimated Average Glucose', eag, 'mg/dL', '70-126 mg/dL', status, advice, recTests);
+            
+            // Add category information
+            const resArea = document.getElementById('res_hba1c_area');
+            resArea.innerHTML += `
+                <div style="margin-top: 10px; font-size: 0.9rem;">
+                    <div><strong>HbA1c:</strong> ${h}%</div>
+                    <div><strong>Category:</strong> ${category}</div>
+                    <div><strong>ADA Classification:</strong> ${h < 5.7 ? "Normal" : h < 6.5 ? "Prediabetes" : "Diabetes"}</div>
+                </div>
+            `;
+        }
+
+        // --- 🔴 IMPROVED: BUN/Urea Calculator ---
+        function calcBun() {
+            let bun = document.getElementById('inp_bun').value;
+            let urea = document.getElementById('inp_urea').value;
+            
+            let result, title, unit, value, status, advice = [], recTests = [];
+            
+            // Check which value is entered
+            if (bun && !urea) {
+                // Calculate Urea from BUN
+                bun = parseFloat(bun);
+                if (isNaN(bun)) { alert("Please enter a valid BUN value."); return; }
+                
+                result = (bun * 2.14).toFixed(1);
+                title = "Calculated Urea";
+                unit = "mg/dL";
+                value = result;
+                
+                // Interpretation
+                if (result > 40) {
+                    status = "high";
+                    advice.push("High urea suggests impaired kidney function.");
+                    advice.push("Evaluate kidney function.");
+                    recTests = ["Serum Creatinine", "eGFR", "Urine Analysis", "Renal Ultrasound"];
+                } else if (result < 15) {
+                    status = "warn";
+                    advice.push("Low urea may indicate low protein intake or liver disease.");
+                    advice.push("Evaluate nutritional status and liver function.");
+                } else {
+                    status = "norm";
+                    advice.push("Normal urea level.");
+                }
+                
+            } else if (urea && !bun) {
+                // Calculate BUN from Urea
+                urea = parseFloat(urea);
+                if (isNaN(urea)) { alert("Please enter a valid Urea value."); return; }
+                
+                result = (urea / 2.14).toFixed(1);
+                title = "Calculated BUN";
+                unit = "mg/dL";
+                value = result;
+                
+                // Interpretation
+                if (result > 20) {
+                    status = "high";
+                    advice.push("High BUN suggests impaired kidney function.");
+                    advice.push("Evaluate kidney function.");
+                    recTests = ["Serum Creatinine", "eGFR", "Urine Analysis"];
+                } else if (result < 7) {
+                    status = "warn";
+                    advice.push("Low BUN may indicate low protein intake or liver disease.");
+                    advice.push("Evaluate nutritional status and liver function.");
+                } else {
+                    status = "norm";
+                    advice.push("Normal BUN level.");
+                }
+                
+            } else {
+                alert("Please enter either BUN OR Urea value (not both).");
+                return;
+            }
+            
+            // Display result
+            showRes('res_bun_area', 'sugg_bun', title, value, unit, 
+                   title.includes("Urea") ? "15-40 mg/dL" : "7-20 mg/dL", 
+                   status, advice, recTests);
+            
+            // Show conversion details
+            const resArea = document.getElementById('res_bun_area');
+            const conversionText = title.includes("Urea") 
+                ? `Urea = BUN (${bun}) × 2.14 = ${result} mg/dL`
+                : `BUN = Urea (${urea}) ÷ 2.14 = ${result} mg/dL`;
+                
+            resArea.innerHTML += `
+                <div style="margin-top: 10px; font-size: 0.85rem; color: #666;">
+                    ${conversionText}
+                </div>
+            `;
+        }
+
+        // --- 🔴 IMPROVED: AEC Calculator ---
+        function calcAEC() {
+            let n = parseFloat(document.getElementById('inp_aec_raw').value);
+            
+            // Validation
+            if (isNaN(n)) { alert("Please enter cell count in 4 WBC squares."); return; }
+            if (n < 0) { alert("Cell count cannot be negative."); return; }
+            
+            let aec = n * 25;
+            
+            let status, advice = [], recTests = [];
+            
+            if (aec > 400) {
+                status = "high";
+                advice.push("High eosinophil count suggests allergic condition or parasitic infection.");
+                advice.push("Evaluate for allergies, asthma, or parasitic infections.");
+                advice.push("Check for drug reactions.");
+                recTests = ["Peripheral Smear", "IgE Levels", "Stool for Ova/Cyst", "Allergy Testing"];
+            } else if (aec < 40) {
+                status = "warn";
+                advice.push("Low eosinophil count may be seen in stress or steroid therapy.");
+                advice.push("Clinical correlation needed.");
+            } else {
+                status = "norm";
+                advice.push("Normal eosinophil count.");
+            }
+            
+            // Display result
+            showRes('res_aec_area', 'sugg_aec', 'Absolute Eosinophil Count', aec, '/c.mm', '40-400 /c.mm', status, advice, recTests);
+            
+            // Show calculation details
+            const resArea = document.getElementById('res_aec_area');
+            resArea.innerHTML += `
+                <div style="margin-top: 10px; font-size: 0.85rem; color: #666;">
+                    Calculation: AEC = ${n} (cells) × 25 = ${aec} /c.mm
+                </div>
+            `;
+        }
+
+        // --- 🔴 NEW: RBC Indices Calculator ---
+        function calcRBCIndices() {
+            // Get values
+            let hb = parseFloat(document.getElementById('inp_hb').value);
+            let rbc = parseFloat(document.getElementById('inp_rbc').value);
+            let pcvInput = document.getElementById('inp_pcv').value;
+            
+            // Validation
+            if (isNaN(hb) || isNaN(rbc)) { 
+                alert("Please enter Hemoglobin and RBC Count (both are required)."); 
+                return; 
+            }
+            if (hb <= 0 || rbc <= 0) { 
+                alert("Hemoglobin and RBC Count must be positive values."); 
+                return; 
+            }
+            
+            // Calculate PCV (priority: user input > approximation)
+            let pcv, pcvSource;
+            if (pcvInput !== "" && !isNaN(parseFloat(pcvInput))) {
+                pcv = parseFloat(pcvInput);
+                pcvSource = "Given PCV";
+            } else {
+                pcv = hb * 3; // Approximation formula
+                pcvSource = "Calculated from Hb (approx)";
+            }
+            
+            // Calculate indices
+            let mcv = ((pcv * 10) / rbc).toFixed(1);
+            let mch = ((hb * 10) / rbc).toFixed(1);
+            let mchc = ((hb * 100) / pcv).toFixed(1);
+            
+            // Determine normal ranges based on gender
+            let pcvNormMin = currentGender === 'male' ? 40 : 36;
+            let pcvNormMax = currentGender === 'male' ? 54 : 48;
+            let mcvNormMin = 80, mcvNormMax = 100;
+            let mchNormMin = 27, mchNormMax = 33;
+            let mchcNormMin = 32, mchcNormMax = 36;
+            
+            // Determine status for each parameter
+            let pcvStatus = getStatus(pcv, pcvNormMin, pcvNormMax);
+            let mcvStatus = getStatus(mcv, mcvNormMin, mcvNormMax);
+            let mchStatus = getStatus(mch, mchNormMin, mchNormMax);
+            let mchcStatus = getStatus(mchc, mchcNormMin, mchcNormMax);
+            
+            // Overall status (if any is abnormal)
+            let overallStatus = 'norm';
+            if (pcvStatus !== 'norm' || mcvStatus !== 'norm' || mchStatus !== 'norm' || mchcStatus !== 'norm') {
+                overallStatus = 'warn';
+            }
+            
+            // Generate advice based on patterns
+            let advice = [], recTests = [];
+            let anemiaPattern = "Normocytic Normochromic";
+            
+            // MCV based classification
+            if (mcv < 80) {
+                anemiaPattern = "Microcytic Anemia";
+                advice.push("Low MCV suggests microcytic anemia (Iron deficiency likely).");
+                advice.push("Evaluate iron studies (Serum Iron, TIBC, Ferritin).");
+                recTests.push("Iron Studies", "Peripheral Smear");
+            } else if (mcv > 100) {
+                anemiaPattern = "Macrocytic Anemia";
+                advice.push("High MCV suggests macrocytic anemia (B12/Folate deficiency likely).");
+                advice.push("Evaluate Vitamin B12 and Folate levels.");
+                recTests.push("Vitamin B12", "Folate", "Peripheral Smear");
+            }
+            
+            // MCHC based classification
+            if (mchc < 32) {
+                anemiaPattern += " Hypochromic";
+                advice.push("Low MCHC indicates hypochromic anemia (severe iron deficiency).");
+            }
+            
+            if (overallStatus === 'norm') {
+                advice.push("All RBC indices are within normal range.");
+                advice.push("No further action needed for RBC parameters.");
+            } else {
+                advice.push("Clinical correlation with complete blood count needed.");
+                advice.push("Consider nutritional assessment.");
+            }
+            
+            // Display results
+            const resArea = document.getElementById('res_rbc_area');
+            const suggBox = document.getElementById('sugg_rbc');
+            
+            resArea.className = 'res-card ' + (overallStatus === 'warn' ? 'res-warn' : 'res-norm');
+            resArea.innerHTML = `
+                <div style="font-size:0.9rem; font-weight:bold;">RBC Indices Report</div>
+                <div style="margin: 15px 0; text-align: left; font-size: 0.9rem;">
+                    <div style="background: #f0f9ff; padding: 10px; border-radius: 6px; margin-bottom: 15px; border-left: 4px solid #0ea5e9;">
+                        <strong>Patient:</strong> ${currentGender === 'male' ? 'Male' : 'Female'} | 
+                        <strong>Pattern:</strong> ${anemiaPattern}
+                    </div>
+                    <table class="report-table">
+                        <tr><th>Parameter</th><th>Value</th><th>Normal Range</th><th>Status</th></tr>
+                        <tr>
+                            <td>PCV (%)<br><small style="color:#666;">${pcvSource}</small></td>
+                            <td>${pcv.toFixed(1)}</td>
+                            <td>${pcvNormMin}–${pcvNormMax}</td>
+                            <td class="${pcvStatus === 'high' ? 'val-high' : pcvStatus === 'low' ? 'val-low' : 'val-norm'}">
+                                ${pcvStatus === 'high' ? 'High' : pcvStatus === 'low' ? 'Low' : 'Normal'}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>MCV (fL)</td>
+                            <td>${mcv}</td>
+                            <td>${mcvNormMin}–${mcvNormMax}</td>
+                            <td class="${mcvStatus === 'high' ? 'val-high' : mcvStatus === 'low' ? 'val-low' : 'val-norm'}">
+                                ${mcvStatus === 'high' ? 'High' : mcvStatus === 'low' ? 'Low' : 'Normal'}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>MCH (pg)</td>
+                            <td>${mch}</td>
+                            <td>${mchNormMin}–${mchNormMax}</td>
+                            <td class="${mchStatus === 'high' ? 'val-high' : mchStatus === 'low' ? 'val-low' : 'val-norm'}">
+                                ${mchStatus === 'high' ? 'High' : mchStatus === 'low' ? 'Low' : 'Normal'}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>MCHC (g/dL)</td>
+                            <td>${mchc}</td>
+                            <td>${mchcNormMin}–${mchcNormMax}</td>
+                            <td class="${mchcStatus === 'high' ? 'val-high' : mchcStatus === 'low' ? 'val-low' : 'val-norm'}">
+                                ${mchcStatus === 'high' ? 'High' : mchcStatus === 'low' ? 'Low' : 'Normal'}
+                            </td>
+                        </tr>
+                    </table>
+                    <div style="margin-top: 15px; font-size: 0.85rem; color: #666;">
+                        <strong>Formulas Used:</strong><br>
+                        • PCV = ${pcvSource === 'Given PCV' ? 'User Input' : 'Hb × 3'}<br>
+                        • MCV = (PCV × 10) ÷ RBC<br>
+                        • MCH = (Hb × 10) ÷ RBC<br>
+                        • MCHC = (Hb × 100) ÷ PCV
+                    </div>
+                </div>
+            `;
+            resArea.style.display = 'block';
+            
+            // Show suggestions if abnormal
+            if (overallStatus === 'warn') {
+                let html = `<div class="sugg-title">💡 Clinical Advice:</div><ul class="sugg-list">${advice.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+                
+                if(recTests.length > 0) {
+                    html += `
+                    <div class="rec-tests">
+                        <span class="rec-title">🩺 Recommended Follow-up Tests:</span>
+                        <div style="font-size:0.85rem; color:#444;">${recTests.join(", ")}</div>
+                    </div>`;
+                }
+                
+                suggBox.innerHTML = html;
+                suggBox.style.display = 'block';
+                speak(`RBC indices report. Pattern: ${anemiaPattern}.`);
+            } else {
+                suggBox.style.display = 'none';
+                speak("RBC indices normal hain.");
+            }
+        }
+        
+        function getStatus(value, min, max) {
+            if (value < min) return 'low';
+            if (value > max) return 'high';
+            return 'norm';
+        }
+        
+        function resetRBCIndices() {
+            document.getElementById('inp_hb').value = '';
+            document.getElementById('inp_rbc').value = '';
+            document.getElementById('inp_pcv').value = '';
+            document.getElementById('res_rbc_area').style.display = 'none';
+            document.getElementById('sugg_rbc').style.display = 'none';
+        }
+
+        // --- Urine Microscopy Modal Function ---
+        function showMicro(t, imgClass, dis, norm, disease, sug) {
+            let svgs = {
+                'rbc': `<svg viewBox="0 0 100 100" width="80"><circle cx="50" cy="50" r="40" fill="#ef4444" stroke="#991b1b" stroke-width="3"/><circle cx="50" cy="50" r="15" fill="#fecaca" opacity="0.6"/></svg>`,
+                'pus': `<svg viewBox="0 0 100 100" width="80"><circle cx="50" cy="50" r="42" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/><circle cx="35" cy="40" r="8" fill="#9ca3af"/><circle cx="60" cy="45" r="10" fill="#9ca3af"/><circle cx="45" cy="65" r="9" fill="#9ca3af"/></svg>`,
+                'ca': `<svg viewBox="0 0 100 100" width="80"><rect x="20" y="20" width="60" height="60" fill="none" stroke="#374151" stroke-width="3"/><line x1="20" y1="20" x2="80" y2="80" stroke="#374151" stroke-width="2"/><line x1="80" y1="20" x2="20" y2="80" stroke="#374151" stroke-width="2"/></svg>`,
+                'cast': `<svg viewBox="0 0 100 100" width="80"><rect x="30" y="10" width="40" height="80" rx="10" fill="#fcd34d" stroke="#d97706" stroke-width="2" opacity="0.6"/><circle cx="40" cy="30" r="2" fill="#92400e"/><circle cx="55" cy="60" r="3" fill="#92400e"/></svg>`,
+                'epi': `<svg viewBox="0 0 100 100" width="80"><path d="M20,20 Q50,5 80,20 Q95,50 80,80 Q50,95 20,80 Q5,50 20,20" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/><circle cx="50" cy="50" r="5" fill="#a855f7"/></svg>`,
+                'bac': `<svg viewBox="0 0 100 100" width="80"><ellipse cx="30" cy="30" rx="15" ry="6" fill="#10b981" transform="rotate(45 30 30)"/><ellipse cx="70" cy="70" rx="15" ry="6" fill="#10b981" transform="rotate(45 70 70)"/><circle cx="50" cy="50" r="4" fill="#10b981"/><circle cx="60" cy="40" r="4" fill="#10b981"/></svg>`
+            };
+            
+            document.getElementById('mTitle').innerText = t;
+            document.getElementById('mImg').innerHTML = svgs[imgClass] || '';
+            document.getElementById('mDesc').innerText = dis;
+            document.getElementById('mNorm').innerText = norm;
+            document.getElementById('mDis').innerText = disease;
+            document.getElementById('mSugg').innerText = sug;
+            document.getElementById('modal').style.display = 'flex';
+            
+            // Speak the information
+            speak(`${t}। Normal range: ${norm}। Interpretation: ${disease}। Suggestion: ${sug}`);
+        }
+
+        // --- 🔴 IMPROVED: Manual Counts ---
+        function calcTLC() {
+            let n = parseFloat(document.getElementById('inp_tlc_raw').value);
+            
+            // Validation
+            if (isNaN(n)) { alert("Please enter cell count in 4 WBC squares."); return; }
+            if (n < 0) { alert("Cell count cannot be negative."); return; }
+            
+            let tlc = n * 50;
+            
+            let status, advice = [], recTests = [];
+            
+            if (tlc > 11000) {
+                status = "high";
+                advice.push("High TLC suggests infection, inflammation, or leukemia.");
+                advice.push("Evaluate for source of infection.");
+                advice.push("Consider peripheral smear examination.");
+                recTests = ["Peripheral Smear", "CRP", "Blood Culture if febrile"];
+            } else if (tlc < 4000) {
+                status = "warn";
+                advice.push("Low TLC may indicate bone marrow suppression or viral infection.");
+                advice.push("Evaluate for medications that may cause leukopenia.");
+                advice.push("Monitor for signs of infection.");
+                recTests = ["Differential Count", "Repeat CBC"];
+            } else {
+                status = "norm";
+                advice.push("Normal total leukocyte count.");
+            }
+            
+            // Display result
+            showRes('res_tlc_area', 'sugg_tlc', 'Total Leukocyte Count', tlc.toLocaleString(), '/c.mm', '4,000-11,000 /c.mm', status, advice, recTests);
+            
+            // Show calculation details
+            const resArea = document.getElementById('res_tlc_area');
+            resArea.innerHTML += `
+                <div style="margin-top: 10px; font-size: 0.85rem; color: #666;">
+                    Calculation: TLC = ${n} (cells in 4 squares) × 50 = ${tlc.toLocaleString()} /c.mm
+                </div>
+            `;
+        }
+
+        function calcPLT() {
+            let n = parseFloat(document.getElementById('inp_plt_raw').value);
+            
+            // Validation
+            if (isNaN(n)) { alert("Please enter platelet count in center square."); return; }
+            if (n < 0) { alert("Platelet count cannot be negative."); return; }
+            
+            let plt = n * 1000;
+            
+            let status, advice = [], recTests = [];
+            
+            if (plt > 450000) {
+                status = "high";
+                advice.push("High platelet count (thrombocytosis) may indicate inflammation or myeloproliferative disorder.");
+                advice.push("Evaluate for underlying cause.");
+                recTests = ["Peripheral Smear", "Repeat Platelet Count"];
+            } else if (plt < 150000) {
+                status = "warn";
+                advice.push("Low platelet count (thrombocytopenia) requires evaluation.");
+                advice.push("Check for bleeding manifestations.");
+                advice.push("Evaluate for dengue, ITP, or drug-induced causes.");
+                recTests = ["Peripheral Smear", "Dengue NS1/IgM", "Coagulation Profile"];
+            } else {
+                status = "norm";
+                advice.push("Normal platelet count.");
+            }
+            
+            // Display result
+            const pltFormatted = plt >= 100000 ? `${(plt/1000).toFixed(1)} L` : plt.toLocaleString();
+            const normalRangeFormatted = "1.5-4.5 L";
+            
+            showRes('res_plt_area', 'sugg_plt', 'Platelet Count', pltFormatted, '/c.mm', normalRangeFormatted, status, advice, recTests);
+            
+            // Show calculation details
+            const resArea = document.getElementById('res_plt_area');
+            resArea.innerHTML += `
+                <div style="margin-top: 10px; font-size: 0.85rem; color: #666;">
+                    Calculation: Platelets = ${n} (cells in center square) × 1000 = ${plt.toLocaleString()} /c.mm
+                </div>
+            `;
+        }
+    </script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("service-worker.js")
+      .then(reg => console.log("Service Worker Registered"))
+      .catch(err => console.log("SW failed", err));
+  });
+}
+</script>
+</body>
+</html>
